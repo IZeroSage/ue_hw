@@ -7,6 +7,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "HW1.h"
+#include "Perception/AISense_Hearing.h"
 
 AMechanicsCharacter::AMechanicsCharacter()
 {
@@ -76,8 +77,15 @@ void AMechanicsCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	UpdateSprintState();
+	SprintNoiseCooldown = FMath::Max(0.f, SprintNoiseCooldown - DeltaSeconds);
 	if (bIsSprinting)
 	{
+		if (SprintNoiseCooldown <= 0.f && GetVelocity().SizeSquared2D() >= FMath::Square(WalkSpeed))
+		{
+			UAISense_Hearing::ReportNoiseEvent(this, GetActorLocation(), 1.f, this, 1500.f, TEXT("Sprint"));
+			SprintNoiseCooldown = 0.45f;
+		}
+
 		TimeSinceSprint = 0.f;
 		Stamina = FMath::Max(0.f, Stamina - StaminaDrainPerSecond * DeltaSeconds);
 		if (Stamina <= 0.f)

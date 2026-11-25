@@ -11,6 +11,7 @@
 			"AdditionalDependencies": [
 				"Engine",
 				"AIModule",
+				"NavigationSystem",
 				"UMG"
 			]
 		},
@@ -42,6 +43,10 @@
 		},
 		{
 			"Name": "GameplayStateTree",
+			"Enabled": true
+		},
+		{
+			"Name": "PCG",
 			"Enabled": true
 		}
 	]

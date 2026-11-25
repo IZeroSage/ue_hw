@@ -98,4 +98,5 @@ private:
 	// Exhaustion cannot retrigger sprint while Shift remains held, even after recovery.
 	bool bSprintNeedsRelease = false;
 	float TimeSinceSprint = 0.f;
+	float SprintNoiseCooldown = 0.f;
 };
