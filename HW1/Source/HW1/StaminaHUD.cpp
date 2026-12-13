@@ -5,6 +5,8 @@
 #include "Engine/Texture2D.h"
 #include "UObject/ConstructorHelpers.h"
 #include "MechanicsCharacter.h"
+#include "Brazier.h"
+#include "TorchComponent.h"
 
 namespace ResourceHUD
 {
@@ -82,5 +84,29 @@ void AStaminaHUD::DrawHUD()
 	{
 		DrawText(TEXT("RELEASE SHIFT"), FLinearColor::Black, BarX + Scale, TextY + Scale, GEngine->GetSmallFont(), TextScale);
 		DrawText(TEXT("RELEASE SHIFT"), {0.70f, 0.59f, 0.42f}, BarX, TextY, GEngine->GetSmallFont(), TextScale);
+	}
+
+	const UTorchComponent* Torch = Character->Torch;
+	const bool bSheltered = ABrazier::FindShelter(*Character) != nullptr;
+	const float Fuel = Torch->GetFuelFraction();
+	const float X = Canvas->SizeX - 242.f * Scale;
+	const float Y = Canvas->SizeY - 54.f * Scale;
+	const FLinearColor Gold(1.f, .75f, .4f);
+	const auto Caption = [&](const FString& Text, float Left, float Top)
+	{
+		DrawText(Text, FLinearColor::Black, Left + Scale, Top + Scale, GEngine->GetMediumFont(), Scale);
+		DrawText(Text, Gold, Left, Top, GEngine->GetMediumFont(), Scale);
+	};
+	const TCHAR* Action = Torch->IsLit() ? TEXT("F   Погасить") : TEXT("F   Зажечь");
+	Caption(Fuel > 0.f ? Action : TEXT("Факел погас"), X, Y - 25.f * Scale);
+	const FString Remaining = FString::Printf(TEXT("%d%%"), FMath::CeilToInt(Fuel * 100.f));
+	GetTextSize(Remaining, TextWidth, TextHeight, GEngine->GetMediumFont(), Scale);
+	Caption(Remaining, X + 200.f * Scale - TextWidth, Y - 25.f * Scale);
+	ResourceHUD::Bar(this, X, Y, 200.f, Fuel, Scale, FColor(177, 91, 28));
+	if (bSheltered)
+	{
+		const FString Hint = Fuel < 1.f ? TEXT("E   Пополнить факел") : TEXT("Под защитой огня");
+		GetTextSize(Hint, TextWidth, TextHeight, GEngine->GetMediumFont(), Scale);
+		Caption(Hint, (Canvas->SizeX - TextWidth) * .5f, Y - 20.f * Scale);
 	}
 }

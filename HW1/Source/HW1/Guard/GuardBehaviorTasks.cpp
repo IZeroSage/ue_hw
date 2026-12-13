@@ -2,9 +2,72 @@
 
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "Brazier.h"
 #include "GuardAIController.h"
+#include "GuardCharacter.h"
+#include "Kismet/GameplayStatics.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
+#include "TorchComponent.h"
+
+UBTService_GuardLight::UBTService_GuardLight()
+{
+	NodeName = TEXT("Check torch and brazier light");
+	Interval = 0.05f;
+	RandomDeviation = 0.f;
+	bCallTickOnSearchStart = true;
+}
+
+void UBTService_GuardLight::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+{
+	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds);
+	UBlackboardComponent* Board = OwnerComp.GetBlackboardComponent();
+	const APawn* Guard = OwnerComp.GetAIOwner() ? OwnerComp.GetAIOwner()->GetPawn() : nullptr;
+	if (!Board || !Guard)
+	{
+		return;
+	}
+
+	// Light can reach the ghost from behind, outside its field of view.
+	const APawn* Player = UGameplayStatics::GetPlayerPawn(Guard, 0);
+	const UTorchComponent* Torch = Player ? Player->FindComponentByClass<UTorchComponent>() : nullptr;
+	Board->SetValueAsBool(GuardBlackboard::InTorchlight, Torch && Torch->Illuminates(*Guard));
+
+	// Turning back towards home breaks sight. Finish retreating while the player stays in the light.
+	const bool bPursuingOrRetreating = Board->GetValueAsObject(GuardBlackboard::TargetActor) == Player
+		|| Board->GetValueAsBool(GuardBlackboard::PlayerSheltered);
+	Board->SetValueAsBool(GuardBlackboard::PlayerSheltered, Player && bPursuingOrRetreating && ABrazier::FindShelter(*Player));
+}
+
+UBTTask_GuardBurn::UBTTask_GuardBurn()
+{
+	NodeName = TEXT("Freeze and burn in torchlight");
+	bNotifyTaskFinished = true;
+}
+
+EBTNodeResult::Type UBTTask_GuardBurn::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
+{
+	AAIController* Controller = OwnerComp.GetAIOwner();
+	AGuardCharacter* Guard = Controller ? Cast<AGuardCharacter>(Controller->GetPawn()) : nullptr;
+	if (!Guard)
+	{
+		return EBTNodeResult::Failed;
+	}
+
+	Controller->StopMovement();
+	Guard->SetTorchExposure(true);
+	return EBTNodeResult::InProgress; // The InTorchlight decorator aborts this task.
+}
+
+void UBTTask_GuardBurn::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
+{
+	AAIController* Controller = OwnerComp.GetAIOwner();
+	if (AGuardCharacter* Guard = Controller ? Cast<AGuardCharacter>(Controller->GetPawn()) : nullptr)
+	{
+		Guard->SetTorchExposure(false);
+	}
+	Super::OnTaskFinished(OwnerComp, NodeMemory, TaskResult);
+}
 
 UBTTask_GuardPatrolPoint::UBTTask_GuardPatrolPoint()
 {

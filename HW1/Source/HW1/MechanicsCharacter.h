@@ -7,6 +7,7 @@
 class UCameraComponent;
 class USpringArmComponent;
 class UInputAction;
+class UTorchComponent;
 struct FInputActionValue;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FInteractionTriggered);
@@ -23,6 +24,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Interaction")
 	FInteractionTriggered OnInteractionTriggered;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	TObjectPtr<UTorchComponent> Torch;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Sprint")
 	bool bIsSprinting = false;
@@ -67,6 +71,8 @@ public:
 	TObjectPtr<UInputAction> SprintAction;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
 	TObjectPtr<UInputAction> InteractAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> TorchAction;
 
 protected:
 	virtual void BeginPlay() override;

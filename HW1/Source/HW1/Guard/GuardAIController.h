@@ -12,6 +12,8 @@ namespace GuardBlackboard
 	inline const FName HeardNoise(TEXT("HeardNoise"));
 	inline const FName NoiseLocation(TEXT("NoiseLocation"));
 	inline const FName SearchLocation(TEXT("SearchLocation"));
+	inline const FName InTorchlight(TEXT("InTorchlight"));
+	inline const FName PlayerSheltered(TEXT("PlayerSheltered"));
 }
 
 UCLASS()

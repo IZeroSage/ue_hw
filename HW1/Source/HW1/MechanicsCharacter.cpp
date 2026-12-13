@@ -2,12 +2,16 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
+#include "InputAction.h"
 #include "HW1.h"
 #include "Perception/AISense_Hearing.h"
+#include "TorchComponent.h"
+#include "UObject/ConstructorHelpers.h"
 
 AMechanicsCharacter::AMechanicsCharacter()
 {
@@ -30,15 +34,23 @@ AMechanicsCharacter::AMechanicsCharacter()
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
 	CameraBoom->TargetArmLength = 400.f;
+	CameraBoom->SocketOffset = FVector(0.f, -85.f, 52.f);
 	CameraBoom->bUsePawnControlRotation = true;
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
+
+	Torch = CreateDefaultSubobject<UTorchComponent>(TEXT("Torch"));
+	Torch->SetupAttachment(GetMesh(), TEXT("hand_r"));
+	Torch->SetRelativeLocation(FVector(-7.f, 0.f, 0.f));
+	static ConstructorHelpers::FObjectFinder<UInputAction> Action(TEXT("/Game/Input/Actions/IA_Torch"));
+	TorchAction = Action.Object;
 }
 
 void AMechanicsCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	OnInteractionTriggered.AddDynamic(Torch.Get(), &UTorchComponent::TryRefill);
 	Stamina = MaxStamina;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
@@ -71,11 +83,16 @@ void AMechanicsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	{
 		Input->BindAction(InteractAction, ETriggerEvent::Started, this, &AMechanicsCharacter::Interact);
 	}
+	if (ensure(TorchAction))
+	{
+		Input->BindAction(TorchAction, ETriggerEvent::Started, Torch.Get(), &UTorchComponent::Toggle);
+	}
 }
 
 void AMechanicsCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	Torch->Burn(DeltaSeconds);
 	UpdateSprintState();
 	SprintNoiseCooldown = FMath::Max(0.f, SprintNoiseCooldown - DeltaSeconds);
 	if (bIsSprinting)
